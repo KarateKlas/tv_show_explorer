@@ -21,6 +21,7 @@ class ShowsCubit extends Cubit<ShowsState> {
       state.copyWith(
         status: ShowsStatus.loading,
         query: '',
+        clearGenre: true,
         clearError: true,
       ),
     );
@@ -75,6 +76,7 @@ class ShowsCubit extends Cubit<ShowsState> {
       state.copyWith(
         status: ShowsStatus.loading,
         query: query,
+        clearGenre: true,
         clearError: true,
       ),
     );
@@ -105,6 +107,18 @@ class ShowsCubit extends Cubit<ShowsState> {
           errorMessage: 'Something went wrong. Please try again.',
         ),
       );
+    }
+  }
+
+  void setSortOrder(ShowSortOrder sortOrder) {
+    emit(state.copyWith(sortOrder: sortOrder));
+  }
+
+  void selectGenre(String? genre) {
+    if (genre == null || genre == state.selectedGenre) {
+      emit(state.copyWith(clearGenre: true));
+    } else {
+      emit(state.copyWith(selectedGenre: genre));
     }
   }
 

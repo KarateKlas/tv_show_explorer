@@ -125,4 +125,37 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('filters by genre menu and sorts via sort menu', (tester) async {
+    when(() => mockRepository.getShows()).thenAnswer((_) async => sampleShows);
+
+    await tester.pumpWidget(
+      TvShowExplorerApp(showsRepository: mockRepository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Filter by genre'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Crime'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Genre: Crime'), findsOneWidget);
+    expect(find.text('Breaking Bad'), findsOneWidget);
+    expect(find.text('Dark'), findsNothing);
+
+    await tester.tap(find.byTooltip('Clear genre filter'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Genre: Crime'), findsNothing);
+    expect(find.text('Dark'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Sort shows'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Highest rated'));
+    await tester.pumpAndSettle();
+
+    final breakingBadTop = tester.getTopLeft(find.text('Breaking Bad')).dy;
+    final darkTop = tester.getTopLeft(find.text('Dark')).dy;
+    expect(breakingBadTop, lessThan(darkTop));
+  });
 }

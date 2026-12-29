@@ -13,8 +13,9 @@ void main() {
   late MockShowsRepository mockRepository;
 
   const sampleShows = [
-    Show(id: 1, name: 'Breaking Bad', rating: 9.2),
-    Show(id: 2, name: 'Dark', rating: 8.8),
+    Show(id: 1, name: 'Dark', rating: 8.8, genres: ['Thriller']),
+    Show(id: 2, name: 'Breaking Bad', rating: 9.2, genres: ['Drama', 'Crime']),
+    Show(id: 3, name: 'Arcane', genres: ['Drama']),
   ];
 
   setUp(() {
@@ -140,6 +141,50 @@ void main() {
           status: ShowsStatus.success,
           shows: [sampleShows.last],
           query: 'dark',
+        ),
+      ],
+    );
+
+    test('visibleShows sorts by rating (null last) and name A-Z', () {
+      const state = ShowsState(
+        status: ShowsStatus.success,
+        shows: sampleShows,
+        sortOrder: ShowSortOrder.highestRated,
+      );
+
+      expect(
+        state.visibleShows.map((s) => s.name).toList(),
+        ['Breaking Bad', 'Dark', 'Arcane'],
+      );
+
+      final byName = state.copyWith(sortOrder: ShowSortOrder.nameAsc);
+      expect(
+        byName.visibleShows.map((s) => s.name).toList(),
+        ['Arcane', 'Breaking Bad', 'Dark'],
+      );
+    });
+
+    blocTest<ShowsCubit, ShowsState>(
+      'selectGenre filters shows and toggles off when selected again',
+      build: () => ShowsCubit(repository: mockRepository),
+      seed: () => const ShowsState(
+        status: ShowsStatus.success,
+        shows: sampleShows,
+      ),
+      act: (cubit) {
+        cubit.selectGenre('Crime');
+        cubit.selectGenre('Crime');
+      },
+      expect: () => const [
+        ShowsState(
+          status: ShowsStatus.success,
+          shows: sampleShows,
+          selectedGenre: 'Crime',
+        ),
+        ShowsState(
+          status: ShowsStatus.success,
+          shows: sampleShows,
+          selectedGenre: null,
         ),
       ],
     );
