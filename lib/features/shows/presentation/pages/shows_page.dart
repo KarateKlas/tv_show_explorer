@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tv_show_explorer/core/navigation/fade_slide_route.dart';
 import 'package:tv_show_explorer/features/shows/data/repositories/shows_repository.dart';
 import 'package:tv_show_explorer/features/shows/presentation/cubit/shows_cubit.dart';
 import 'package:tv_show_explorer/features/shows/presentation/cubit/shows_state.dart';
+import 'package:tv_show_explorer/features/shows/presentation/pages/show_detail_page.dart';
 import 'package:tv_show_explorer/features/shows/presentation/widgets/show_card.dart';
 
 class ShowsPage extends StatelessWidget {
@@ -171,7 +173,11 @@ class _ShowsViewState extends State<_ShowsView> {
               final show = state.shows[index];
               return ShowCard(
                 show: show,
-                onTap: () {},
+                onTap: () {
+                  Navigator.of(context).push(
+                    FadeSlideRoute(page: ShowDetailPage(show: show)),
+                  );
+                },
               );
             },
           ),

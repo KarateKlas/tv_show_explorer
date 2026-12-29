@@ -15,8 +15,11 @@ void main() {
     Show(
       id: 1,
       name: 'Breaking Bad',
+      summary: 'A chemistry teacher turns to making meth.',
       rating: 9.2,
       genres: ['Drama', 'Crime'],
+      premiered: '2008-01-20',
+      status: 'Ended',
     ),
     Show(
       id: 2,
@@ -85,5 +88,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No shows found for "zzzz".'), findsOneWidget);
+  });
+
+  testWidgets('navigates to ShowDetailPage when tapping a show card',
+      (tester) async {
+    when(() => mockRepository.getShows()).thenAnswer((_) async => sampleShows);
+
+    await tester.pumpWidget(
+      TvShowExplorerApp(showsRepository: mockRepository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Breaking Bad'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('A chemistry teacher turns to making meth.'), findsOneWidget);
+    expect(find.text('9.2 / 10'), findsOneWidget);
+    expect(find.text('Premiered 2008-01-20'), findsOneWidget);
+    expect(find.text('Drama'), findsOneWidget);
+    expect(find.text('Crime'), findsOneWidget);
+
+    await tester.tap(find.text('Ended'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('This show has concluded and no new episodes are planned.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('This show has concluded and no new episodes are planned.'),
+      findsNothing,
+    );
   });
 }
