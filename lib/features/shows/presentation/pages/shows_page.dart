@@ -29,6 +29,7 @@ class _ShowsView extends StatefulWidget {
 }
 
 class _ShowsViewState extends State<_ShowsView> {
+  static const _allGenresValue = '';
   final _searchController = TextEditingController();
 
   @override
@@ -48,6 +49,75 @@ class _ShowsViewState extends State<_ShowsView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('TV Show Explorer'),
+        actions: [
+          BlocBuilder<ShowsCubit, ShowsState>(
+            builder: (context, state) {
+              final genres = state.availableGenres;
+              if (genres.isEmpty) return const SizedBox.shrink();
+
+              return PopupMenuButton<String>(
+                tooltip: 'Filter by genre',
+                icon: Icon(
+                  Icons.filter_list_rounded,
+                  color: state.selectedGenre != null
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+                onSelected: (value) {
+                  context
+                      .read<ShowsCubit>()
+                      .selectGenre(value == _allGenresValue ? null : value);
+                },
+                itemBuilder: (context) => [
+                  _checkMenuItem(
+                    value: _allGenresValue,
+                    label: 'All genres',
+                    selected: state.selectedGenre == null,
+                  ),
+                  for (final genre in genres)
+                    _checkMenuItem(
+                      value: genre,
+                      label: genre,
+                      selected: state.selectedGenre == genre,
+                    ),
+                ],
+              );
+            },
+          ),
+          BlocBuilder<ShowsCubit, ShowsState>(
+            buildWhen: (prev, curr) => prev.sortOrder != curr.sortOrder,
+            builder: (context, state) {
+              return PopupMenuButton<ShowSortOrder>(
+                tooltip: 'Sort shows',
+                icon: Icon(
+                  Icons.sort_rounded,
+                  color: state.sortOrder != ShowSortOrder.defaultOrder
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+                onSelected: (order) =>
+                    context.read<ShowsCubit>().setSortOrder(order),
+                itemBuilder: (context) => [
+                  _checkMenuItem(
+                    value: ShowSortOrder.defaultOrder,
+                    label: 'Default order',
+                    selected: state.sortOrder == ShowSortOrder.defaultOrder,
+                  ),
+                  _checkMenuItem(
+                    value: ShowSortOrder.highestRated,
+                    label: 'Highest rated',
+                    selected: state.sortOrder == ShowSortOrder.highestRated,
+                  ),
+                  _checkMenuItem(
+                    value: ShowSortOrder.nameAsc,
+                    label: 'Name (A–Z)',
+                    selected: state.sortOrder == ShowSortOrder.nameAsc,
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -78,6 +148,28 @@ class _ShowsViewState extends State<_ShowsView> {
                 ),
               ),
             ),
+            BlocBuilder<ShowsCubit, ShowsState>(
+              buildWhen: (prev, curr) =>
+                  prev.selectedGenre != curr.selectedGenre,
+              builder: (context, state) {
+                if (state.selectedGenre == null) {
+                  return const SizedBox.shrink();
+                }
+
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: InputChip(
+                      label: Text('Genre: ${state.selectedGenre}'),
+                      deleteButtonTooltipMessage: 'Clear genre filter',
+                      onDeleted: () =>
+                          context.read<ShowsCubit>().selectGenre(null),
+                    ),
+                  ),
+                );
+              },
+            ),
             Expanded(
               child: BlocBuilder<ShowsCubit, ShowsState>(
                 builder: (context, state) {
@@ -90,6 +182,26 @@ class _ShowsViewState extends State<_ShowsView> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  PopupMenuItem<T> _checkMenuItem<T>({
+    required T value,
+    required String label,
+    required bool selected,
+  }) {
+    return PopupMenuItem<T>(
+      value: value,
+      child: Row(
+        children: [
+          Icon(
+            selected ? Icons.check_rounded : Icons.circle_outlined,
+            size: 18,
+          ),
+          const SizedBox(width: 10),
+          Text(label),
+        ],
       ),
     );
   }
@@ -134,7 +246,8 @@ class _ShowsViewState extends State<_ShowsView> {
         );
 
       case ShowsStatus.success:
-        if (state.shows.isEmpty) {
+        final visibleShows = state.visibleShows;
+        if (visibleShows.isEmpty) {
           return Center(
             key: const ValueKey('empty'),
             child: Padding(
@@ -149,9 +262,11 @@ class _ShowsViewState extends State<_ShowsView> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    state.query.isEmpty
-                        ? 'No TV shows available.'
-                        : 'No shows found for "${state.query}".',
+                    state.selectedGenre != null
+                        ? 'No shows found in "${state.selectedGenre}".'
+                        : state.query.isEmpty
+                            ? 'No TV shows available.'
+                            : 'No shows found for "${state.query}".',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
@@ -167,10 +282,10 @@ class _ShowsViewState extends State<_ShowsView> {
           child: ListView.separated(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            itemCount: state.shows.length,
+            itemCount: visibleShows.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
-              final show = state.shows[index];
+              final show = visibleShows[index];
               return ShowCard(
                 show: show,
                 onTap: () {
